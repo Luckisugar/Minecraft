@@ -65,7 +65,7 @@ Several panels and several bearings on one wire stack. Three bearings do not sta
 ## Other machines
 
 - A resistor drops volts by the amps passing through it times its ohms. With nothing drawing, the drop is 0.
-- A transformer's output voltage is the input times secondary turns divided by primary turns. The amps go the other way.
+- A transformer's output voltage is the input times secondary turns divided by primary turns. The amps go the other way. Feeding the high-turn side steps the voltage down: a 10:1 with 3000 V on the high side reads 300 V on the low side.
 - A variac does the same with its shaft.
 - The basin heater is a 10 ohm coil. More volts make more heat.
 - Lamps use their own ratings: 12 V, 120 V, and 240 V.
@@ -96,6 +96,8 @@ Um gerador com quatro rotores normais a 103 RPM fica em cerca de 5020 V. A 256 R
 Cada bloco de painel solar, inclusive os de um bearing, dá 36 V e 1,5 A em sol pleno. Sombra corta a corrente. No escuro o painel fica em zero. Vários painéis no mesmo fio somam.
 
 O modo de corrente do multímetro marca 0 A num fio comum, porque as duas pontas estão na mesma tensão. As máquinas ainda usam a corrente disponível.
+
+Um transformador 10:1 alimentado pelo lado de mais espiras reduz a tensão. 3000 V nesse lado saem como 300 V no lado de menos espiras. A corrente vai no sentido contrário.
 
 ## License
 

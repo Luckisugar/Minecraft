@@ -6,6 +6,7 @@ import org.patryk3211.powergrid.electricity.sim.ElectricalNetwork;
 import org.patryk3211.powergrid.electricity.sim.ElectricWire;
 import org.patryk3211.powergrid.electricity.sim.FixedVoltageLoadWire;
 import org.patryk3211.powergrid.electricity.sim.node.FloatingNode;
+import org.patryk3211.powergrid.electricity.sim.node.TransformerCoupling;
 import org.patryk3211.powergrid.electricity.sim.node.VoltageSourceCoupling;
 
 class FixedVoltageBudgetTest {
@@ -74,11 +75,37 @@ class FixedVoltageBudgetTest {
         var source = new VoltageSourceCoupling(primaryPositive, primaryNegative, 1, 100);
         source.setAmpCapacity(2);
         network.addNodes(primaryPositive, primaryNegative, secondaryPositive, secondaryNegative, source,
-                org.patryk3211.powergrid.electricity.sim.node.TransformerCoupling.create(
+                TransformerCoupling.create(
                         0.5f, 1f, primaryPositive, primaryNegative, secondaryPositive, secondaryNegative));
 
         network.singleTick();
 
         Assertions.assertEquals(50, network.getValue(secondaryPositive), 1e-4);
+    }
+
+    @Test
+    void highSideFeedStepsDownThroughTheWindingBridge() {
+        var network = new ElectricalNetwork(false, null);
+        var terminal = new FloatingNode();
+        var internal = new FloatingNode();
+        var lowCold = new FloatingNode();
+        var highHot = new FloatingNode();
+        var highCold = new FloatingNode();
+        var source = new VoltageSourceCoupling(highHot, highCold, 1, 3000);
+        source.setAmpCapacity(1);
+        var bridge = new ElectricWire(1, terminal, internal);
+        bridge.setVoltageBridge(true);
+        network.addNodes(terminal, internal, lowCold, highHot, highCold, source,
+                TransformerCoupling.create(10f, 1f, internal, lowCold, highHot, highCold));
+        network.addWire(bridge);
+        var load = new FixedVoltageLoadWire(120, terminal, lowCold);
+        load.setRatedAmps(10);
+        network.addWire(load);
+
+        network.singleTick();
+
+        Assertions.assertEquals(300, network.getValue(terminal) - network.getValue(lowCold), 1e-3);
+        Assertions.assertEquals(1, load.outputScale(), 1e-3);
+        Assertions.assertEquals(1, source.getSuppliedAmps(), 1e-3);
     }
 }

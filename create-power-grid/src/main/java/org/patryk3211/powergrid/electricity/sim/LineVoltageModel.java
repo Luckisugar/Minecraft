@@ -141,6 +141,31 @@ final class LineVoltageModel {
             if(wire instanceof SplitTransformerControllerWire split)
                 applySplit(split, parent, buses);
         }
+        // Windings park an internal node behind a one-way bridge. Step-down writes
+        // that node, so copy it back out to the terminal the player actually wired.
+        for(int pass = 0; pass < 8; ++pass) {
+            var moved = false;
+            for(var bridge : bridges) {
+                if(!parent.containsKey(bridge.from()) || !parent.containsKey(bridge.to()))
+                    continue;
+                var from = buses.get(find(parent, bridge.to()));
+                var to = buses.get(find(parent, bridge.from()));
+                if(from.fixed && !to.fixed && !to.shorted) {
+                    to.voltage = from.voltage;
+                    to.fixed = true;
+                    to.ampBudget = from.ampBudget;
+                    to.reflectsTo = from.reflectsTo;
+                    to.reflectGain = from.reflectGain;
+                    if(from.sourced) {
+                        to.sourced = true;
+                        to.feeder = from;
+                    }
+                    moved = true;
+                }
+            }
+            if(!moved)
+                break;
+        }
 
         var adjacency = new IdentityHashMap<Bus, List<Link>>();
         for(var edge : edges) {
@@ -214,6 +239,10 @@ final class LineVoltageModel {
                 var feeder = Math.abs(busA.voltage) >= Math.abs(busB.voltage) ? feederOf(busA, busB) : feederOf(busB, busA);
                 if(feeder != null)
                     feeder.demand += amps;
+            }
+            for(var bus : buses.values()) {
+                if(bus.reflectsTo != null && bus.demand > 0 && Double.isFinite(bus.reflectGain))
+                    bus.reflectsTo.demand += bus.demand * bus.reflectGain;
             }
             for(var bus : buses.values()) {
                 if(!bus.sourced)
@@ -336,6 +365,16 @@ final class LineVoltageModel {
         network.applyLineResult(line, anyShort, voltages, scales);
     }
 
+    private static boolean sideFixed(IElectricNode[] nodes, Map<IElectricNode, IElectricNode> parent, Map<IElectricNode, Bus> buses) {
+        if(nodes.length == 0)
+            return false;
+        for(var node : nodes) {
+            if(node == null || !parent.containsKey(node) || !buses.get(find(parent, node)).fixed)
+                return false;
+        }
+        return true;
+    }
+
     private static void applyTransformer(TransformerCoupling coupling, Map<IElectricNode, IElectricNode> parent, Map<IElectricNode, Bus> buses) {
         var ratio = coupling.getRatio();
         if(!Float.isFinite(ratio) || ratio == 0)
@@ -344,27 +383,65 @@ final class LineVoltageModel {
         var secondary = coupling.secondaryNodes();
         if(primary.length == 0 || secondary.length == 0)
             return;
-        for(var node : primary) {
-            if(node == null || !parent.containsKey(node) || !buses.get(find(parent, node)).fixed)
+        if(sideFixed(primary, parent, buses)) {
+            var primaryHot = buses.get(find(parent, primary[0]));
+            var primaryCold = primary.length > 1 ? buses.get(find(parent, primary[1])) : null;
+            var primaryVolts = primaryCold == null ? primaryHot.voltage : primaryHot.voltage - primaryCold.voltage;
+            var budget = primaryHot.ampBudget != 0 || primaryHot.sourced ? primaryHot.ampBudget
+                    : primaryCold != null ? primaryCold.ampBudget : 0;
+            var driver = primaryHot.sourced ? primaryHot : primaryCold != null && primaryCold.sourced ? primaryCold : primaryHot;
+            if(secondary.length == 1) {
+                holdSecondary(secondary[0], ratio * primaryVolts, budget / Math.abs(ratio), parent, buses);
+                tagReflection(secondary[0], driver, Math.abs(ratio), parent, buses);
                 return;
-        }
-        var primaryHot = buses.get(find(parent, primary[0]));
-        var primaryCold = primary.length > 1 ? buses.get(find(parent, primary[1])) : null;
-        var primaryVolts = primaryCold == null ? primaryHot.voltage : primaryHot.voltage - primaryCold.voltage;
-        var budget = primaryHot.ampBudget != 0 || primaryHot.sourced ? primaryHot.ampBudget
-                : primaryCold != null ? primaryCold.ampBudget : 0;
-        if(secondary.length == 1) {
-            holdSecondary(secondary[0], ratio * primaryVolts, budget / Math.abs(ratio), parent, buses);
+            }
+            var coldNode = secondary[1];
+            var coldBus = buses.get(find(parent, coldNode));
+            var coldVolts = coldBus.fixed ? coldBus.voltage : primaryCold != null ? primaryCold.voltage : 0;
+            if(!coldBus.fixed && !coldBus.shorted) {
+                coldBus.voltage = coldVolts;
+                coldBus.fixed = true;
+            }
+            holdSecondary(secondary[0], coldVolts + ratio * primaryVolts, budget / Math.abs(ratio), parent, buses);
+            tagReflection(secondary[0], driver, Math.abs(ratio), parent, buses);
             return;
         }
-        var coldNode = secondary[1];
-        var coldBus = buses.get(find(parent, coldNode));
-        var coldVolts = coldBus.fixed ? coldBus.voltage : primaryCold != null ? primaryCold.voltage : 0;
+        // 10:1 parks the inverter on the high-turn side. The low-turn side is not a
+        // source, so the forward path never runs. Write it from the high side instead.
+        if(!sideFixed(secondary, parent, buses))
+            return;
+        var secondaryHot = buses.get(find(parent, secondary[0]));
+        var secondaryCold = secondary.length > 1 ? buses.get(find(parent, secondary[1])) : null;
+        var secondaryVolts = secondaryCold == null ? secondaryHot.voltage : secondaryHot.voltage - secondaryCold.voltage;
+        var budget = secondaryHot.ampBudget != 0 || secondaryHot.sourced ? secondaryHot.ampBudget
+                : secondaryCold != null ? secondaryCold.ampBudget : 0;
+        var driver = secondaryHot.sourced ? secondaryHot : secondaryCold != null && secondaryCold.sourced ? secondaryCold : secondaryHot;
+        var stepped = secondaryVolts / ratio;
+        var amps = budget * Math.abs(ratio);
+        if(primary.length == 1) {
+            holdSecondary(primary[0], stepped, amps, parent, buses);
+            tagReflection(primary[0], driver, 1.0 / Math.abs(ratio), parent, buses);
+            return;
+        }
+        var coldBus = buses.get(find(parent, primary[1]));
+        var coldVolts = secondaryCold != null && secondaryCold.fixed ? secondaryCold.voltage : 0;
         if(!coldBus.fixed && !coldBus.shorted) {
             coldBus.voltage = coldVolts;
             coldBus.fixed = true;
         }
-        holdSecondary(secondary[0], coldVolts + ratio * primaryVolts, budget / Math.abs(ratio), parent, buses);
+        var reference = coldBus.fixed ? coldBus.voltage : coldVolts;
+        holdSecondary(primary[0], reference + stepped, amps, parent, buses);
+        tagReflection(primary[0], driver, 1.0 / Math.abs(ratio), parent, buses);
+    }
+
+    private static void tagReflection(IElectricNode output, Bus source, double gain, Map<IElectricNode, IElectricNode> parent, Map<IElectricNode, Bus> buses) {
+        if(output == null || source == null || !parent.containsKey(output) || gain == 0 || !Double.isFinite(gain))
+            return;
+        var bus = buses.get(find(parent, output));
+        if(bus == null || bus == source)
+            return;
+        bus.reflectsTo = source;
+        bus.reflectGain = gain;
     }
 
     private static void holdSecondary(IElectricNode node, double voltage, double amps, Map<IElectricNode, IElectricNode> parent, Map<IElectricNode, Bus> buses) {
@@ -507,6 +584,8 @@ final class LineVoltageModel {
         boolean grounded;
         boolean shorted;
         Bus feeder;
+        Bus reflectsTo;
+        double reflectGain;
 
         void addAmps(double amps) {
             if(!Double.isFinite(amps)) {
