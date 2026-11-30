@@ -109,9 +109,33 @@ public abstract class LightBulbState implements ElectricBehaviour.SyncAppender {
             temperature = 600 + output * 800;
             burned = false;
             overheatTicks = 0;
-            int powerLevel = Math.round(output * 2);
-            updatePowerLevel(powerLevel);
+            updatePowerLevel(brightnessLevel(fixtureLogic.getPowerLevel(), output));
         }
+    }
+
+    /**
+     * Three brightness levels from clamped filament watts. The old edges are
+     * {@code Math.round(output * 2)} at 0.25 and 0.75 (800 and 1200 on the
+     * 600..1400 filament scale). A level holds until the watts move 50 degrees
+     * past that edge, so a filament sitting on the edge does not change POWER
+     * every tick.
+     */
+    static int brightnessLevel(int current, float output) {
+        current = Mth.clamp(current, 0, 2);
+        final float band = 50f / 800f;
+        if(current < 1 && output >= 0.25f + band) {
+            current = 1;
+        }
+        if(current < 2 && output >= 0.75f + band) {
+            current = 2;
+        }
+        if(current > 1 && output < 0.75f - band) {
+            current = 1;
+        }
+        if(current > 0 && output < 0.25f - band) {
+            current = 0;
+        }
+        return current;
     }
 
     protected void specialEffects(BlockPos pos, @Nullable Direction facing) {

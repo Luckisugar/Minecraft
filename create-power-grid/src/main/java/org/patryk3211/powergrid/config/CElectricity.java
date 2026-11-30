@@ -156,7 +156,7 @@ public class CElectricity extends ConfigBase {
         public static final String feInverterControlVoltage = "Maximum value of the FE Inverter control pin voltage";
         public static final String feInverterControlCapacitance = "Capacitance of the FE Inverter control pin";
         public static final String feInverterBufferSize = "Controls the FE buffer size";
-        public static final String feInverterVoltage = "Fixed output voltage of the FE Inverter";
+        public static final String feInverterVoltage = "Unused. Inverter voltage follows stored FE divided by forgeEnergyPerVolt";
         public static final String feInverterEnergyPerTick = "FE consumed per tick while the inverter is enabled";
 
         public static final String solarPanelVocTarget = "Target open circuit voltage for the solar panels";

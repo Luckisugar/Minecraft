@@ -23,9 +23,9 @@ Upstream commit: [`0938be06`](https://github.com/patryk3211/PowerGrid/commit/093
 
 Put the server jar in the NeoForge server `mods` folder. Do not send it to clients.
 
-Use `powergrid-mc1.21.1-0.6.2-0938be06.jar`. The file whose name ends in `-dev-shadow.jar` is not the one you install.
+Use `powergrid-mc1.21.1-0.6.2-stepdown-lightfix.jar` from the [light-fix release](https://github.com/Luckisugar/Minecraft/releases/tag/create-power-grid-0.6.2-lightfix). The file whose name ends in `-dev-shadow.jar` is not the one you install.
 
-The published copy is attached to this repository's GitHub releases. Clients stay on the normal Power Grid 0.6.2 jar from the modpack.
+Clients stay on the normal Power Grid 0.6.2 jar from the modpack.
 
 ## How power works
 
@@ -70,8 +70,9 @@ Several panels and several bearings on one wire stack. Three bearings do not sta
 - The basin heater is a 10 ohm coil. More volts make more heat.
 - Lamps use their own ratings: 12 V, 120 V, and 240 V.
 - Motors are 12 V and 4 A. Fans, pumps, alarms, electromagnets, and ordinary heaters are 12 V and 2 A.
-- The FE inverter stays on its config voltage, 3000 V unless you changed it. The control wire turns it down. It spends 10 FE per watt actually delivered.
+- The FE inverter voltage is the FE in its buffer divided by `forgeEnergyPerVolt` (2 on this pack). 6000 FE is 3000 V. A full 20000 FE buffer is 10000 V. The control wire turns it down. It spends 10 FE per watt actually delivered. A small buffer wobble does not move the voltage.
 - The device connector turns the watts it draws into FE. Its cap is the line voltage times 2 FE each tick.
+- A factory light changes brightness in place. A brightness step does not delete and rebuild the light column.
 
 ## Build
 
@@ -87,7 +88,7 @@ The installable jar is written to `forge\build\libs\powergrid-mc1.21.1-0.6.2-093
 
 Versão de servidor, não oficial, do Create: Power Grid 0.6.2 para Minecraft 1.21.1. O servidor faz a conta. Quem entra no mundo continua com o jar original.
 
-Instale só no servidor o arquivo `powergrid-mc1.21.1-0.6.2-0938be06.jar`. Não use o arquivo que termina em `-dev-shadow.jar`.
+Instale só no servidor o arquivo `powergrid-mc1.21.1-0.6.2-stepdown-lightfix.jar` da [release de correção](https://github.com/Luckisugar/Minecraft/releases/tag/create-power-grid-0.6.2-lightfix). Não use o arquivo que termina em `-dev-shadow.jar`.
 
 Fontes no mesmo fio somam volts e amperes. Ligar positivo com negativo derruba só aquele fio. Nada explode por sobra de tensão.
 
@@ -98,6 +99,10 @@ Cada bloco de painel solar, inclusive os de um bearing, dá 36 V e 1,5 A em sol 
 O modo de corrente do multímetro marca 0 A num fio comum, porque as duas pontas estão na mesma tensão. As máquinas ainda usam a corrente disponível.
 
 Um transformador 10:1 alimentado pelo lado de mais espiras reduz a tensão. 3000 V nesse lado saem como 300 V no lado de menos espiras. A corrente vai no sentido contrário.
+
+O inversor FE acompanha o FE guardado no buffer. Com 2 FE por volt, 6000 FE dão 3000 V e um buffer cheio de 20000 FE dá 10000 V. O pino verde ainda reduz essa tensão. Uma oscilação pequena do buffer não muda a tensão publicada.
+
+Uma luz de fábrica muda o brilho no lugar. Esse passo não apaga e recria a coluna de luz.
 
 ## License
 

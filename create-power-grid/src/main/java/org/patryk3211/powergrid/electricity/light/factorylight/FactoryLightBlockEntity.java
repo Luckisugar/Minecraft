@@ -1,6 +1,7 @@
 package org.patryk3211.powergrid.electricity.light.factorylight;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,11 +17,13 @@ import org.patryk3211.powergrid.electricity.sim.special.TransmissionLinePart;
 
 import java.util.function.Consumer;
 
-import static net.minecraft.world.level.block.Block.UPDATE_ALL_IMMEDIATE;
 import static org.patryk3211.powergrid.electricity.base.HorizontalAxisElectricBlock.HORIZONTAL_AXIS;
 import static org.patryk3211.powergrid.electricity.light.factorylight.FactoryLightBlock.PART;
 
 public class FactoryLightBlockEntity extends AbstractLightFixtureBlockEntity implements IMultipartSync {
+    /** Clients already know these block states. Skip neighbor updates and immediate lighting. */
+    private static final int LIGHT_SYNC = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
     private final SharedFilamentWire filament = new SharedFilamentWire();
     private TopLevelSharedFilamentWire masterFilament;
     private BlockPos effectsPos;
@@ -159,10 +162,9 @@ public class FactoryLightBlockEntity extends AbstractLightFixtureBlockEntity imp
     protected void lightBulbChanged() {
         super.lightBulbChanged();
         if(level != null && !level.isClientSide) {
-            if(bulbState == null) {
-                level.setBlock(worldPosition, getBlockState().setValue(FactoryLightBlock.POWER, 0), UPDATE_ALL_IMMEDIATE);
-            } else {
-                level.setBlock(worldPosition, getBlockState().setValue(FactoryLightBlock.POWER, 1), UPDATE_ALL_IMMEDIATE);
+            int target = bulbState == null ? 0 : 1;
+            if(setPowerProperty(target) && bulbState == null) {
+                projectDown();
             }
         }
     }
@@ -186,48 +188,87 @@ public class FactoryLightBlockEntity extends AbstractLightFixtureBlockEntity imp
     @Override
     public void setPowerLevel(int bulbPower) {
         assert level != null;
-        if(bulbState != null) {
-            level.setBlock(worldPosition, getBlockState().setValue(FactoryLightBlock.POWER, bulbPower + 1), UPDATE_ALL_IMMEDIATE);
-        } else {
-            level.setBlock(worldPosition, getBlockState().setValue(FactoryLightBlock.POWER, 0), UPDATE_ALL_IMMEDIATE);
+        int target = bulbState != null ? bulbPower + 1 : 0;
+        if(!setPowerProperty(target)) {
+            return;
         }
         projectDown();
+    }
+
+    private boolean setPowerProperty(int target) {
+        var state = getBlockState();
+        if(state.getValue(FactoryLightBlock.POWER) == target) {
+            return false;
+        }
+        level.setBlock(worldPosition, state.setValue(FactoryLightBlock.POWER, target), LIGHT_SYNC);
+        return true;
     }
 
     private void projectDown() {
         assert level != null;
         var bulbPower = getPowerLevel();
         effectsPos = worldPosition;
-        if (lastHitBlock == null) {
-            lastHitBlock = worldPosition;
-        }
+        int range = projectionDistance();
         if(bulbPower > 0) {
-            for(int i = 1; i < projectionDistance(); ++i) {
+            int lightPower = bulbPower - 1;
+            BlockPos hit = null;
+            for(int i = 1; i < range; ++i) {
                 var pos = worldPosition.below(i);
                 var state = level.getBlockState(pos);
                 if(state.getBlock() instanceof FactoryLightLightBlock) {
-                    level.setBlock(pos, state.setValue(FactoryLightLightBlock.POWER, bulbPower - 1), UPDATE_ALL_IMMEDIATE);
+                    if(state.getValue(FactoryLightLightBlock.POWER) != lightPower) {
+                        level.setBlock(pos, state.setValue(FactoryLightLightBlock.POWER, lightPower), LIGHT_SYNC);
+                    }
                 } else if(state.isAir()) {
                     level.setBlock(pos, ModdedBlocks.FACTORY_LIGHT_LIGHT.getDefaultState()
-                            .setValue(FactoryLightLightBlock.POWER, bulbPower - 1), UPDATE_ALL_IMMEDIATE);
+                            .setValue(FactoryLightLightBlock.POWER, lightPower), LIGHT_SYNC);
                 } else {
-                    if (!lastHitBlock.equals(pos)){
-                        lastHitBlock = pos;
-                        removeLights();
-                    }
+                    hit = pos;
                     break;
                 }
                 effectsPos = pos;
             }
+            if(hit == null) {
+                lastHitBlock = worldPosition;
+            } else if(!hit.equals(lastHitBlock)) {
+                lastHitBlock = hit;
+                clearLeftoversBelow(hit);
+            }
         } else {
-            for(int i = 1; i < projectionDistance(); ++i) {
-                var pos = worldPosition.below(i);
-                var state = level.getBlockState(pos);
-                if(state.getBlock() instanceof FactoryLightLightBlock) {
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), UPDATE_ALL_IMMEDIATE);
-                } else {
-                    break;
+            clearProjectedLights(1);
+            lastHitBlock = worldPosition;
+        }
+    }
+
+    private void clearProjectedLights(int startIndex) {
+        for(int i = startIndex; i < projectionDistance(); ++i) {
+            var pos = worldPosition.below(i);
+            var state = level.getBlockState(pos);
+            if(state.getBlock() instanceof FactoryLightLightBlock) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), LIGHT_SYNC);
+            } else {
+                break;
+            }
+        }
+    }
+
+    /** Lights past a new obstacle. Stops at another factory light so its column stays. */
+    private void clearLeftoversBelow(BlockPos hit) {
+        boolean belowHit = false;
+        for(int i = 1; i < projectionDistance(); ++i) {
+            var pos = worldPosition.below(i);
+            var state = level.getBlockState(pos);
+            if(state.getBlock() instanceof FactoryLightBlock && !worldPosition.equals(pos)) {
+                break;
+            }
+            if(!belowHit) {
+                if(pos.equals(hit)) {
+                    belowHit = true;
                 }
+                continue;
+            }
+            if(state.getBlock() instanceof FactoryLightLightBlock) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), LIGHT_SYNC);
             }
         }
     }

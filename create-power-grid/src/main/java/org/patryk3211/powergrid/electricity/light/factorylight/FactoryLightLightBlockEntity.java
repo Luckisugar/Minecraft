@@ -3,6 +3,7 @@ package org.patryk3211.powergrid.electricity.light.factorylight;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,7 +42,7 @@ public class FactoryLightLightBlockEntity extends SmartBlockEntity {
 
     public void onDelete(){
         if (level != null) {
-            level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
     }
 }

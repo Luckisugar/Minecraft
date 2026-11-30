@@ -12,14 +12,19 @@ import org.patryk3211.powergrid.electricity.sim.node.ProvidedVoltageSourceCoupli
 public class FEInverterBlockEntity extends ElectricBlockEntity {
     private ProvidedVoltageSourceCoupling outputSource;
     private FixedVoltageLoadWire control;
+    private float publishedVolts;
+    private int emptyTicks;
+    private long sampledGameTime = Long.MIN_VALUE;
 
     public FEInverterBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
     private float rawThrottling() {
-        return Mth.clamp((float) (control.potentialDifference()
-                / ModdedConfigs.server().electricity.feInverterControlVoltage.get()), 0, 1);
+        double limit = ModdedConfigs.server().electricity.feInverterControlVoltage.get();
+        if(!(limit > 0) || !Double.isFinite(limit))
+            return 0;
+        return Mth.clamp((float) (control.potentialDifference() / limit), 0, 1);
     }
 
     public static int energyBufferSize() {
@@ -29,19 +34,27 @@ public class FEInverterBlockEntity extends ElectricBlockEntity {
     @Override
     public void electricalTick() {
         super.electricalTick();
-        if(outputSource != null && storedEnergy() > 0) {
-            var watts = Math.abs(outputSource.getVoltage()) * Math.max(0, outputSource.getSuppliedAmps());
-            var cost = (int) Math.ceil(watts * ModdedConfigs.server().electricity.forgeEnergyPerWatt.getF());
-            if(cost > 0)
-                useEnergy(Math.min(storedEnergy(), cost));
+        if(outputSource == null)
+            return;
+        int stored = storedEnergy();
+        int cost = FEInverterVoltage.energyCost(outputSource.getVoltage(), outputSource.getSuppliedAmps(),
+                ModdedConfigs.server().electricity.forgeEnergyPerWatt.getF(), stored);
+        if(cost > 0) {
+            useEnergy(cost);
             setUnsaved();
         }
     }
 
     protected float outputVoltage() {
-        if(storedEnergy() <= 0)
-            return 0;
-        return ModdedConfigs.server().electricity.feInverterVoltage.getF() * (1 - rawThrottling());
+        long now = level == null ? sampledGameTime + 1 : level.getGameTime();
+        if(now != sampledGameTime) {
+            sampledGameTime = now;
+            var next = FEInverterVoltage.stepVoltage(publishedVolts, emptyTicks, storedEnergy(),
+                    ModdedConfigs.server().electricity.forgeEnergyPerVolt.getF(), rawThrottling());
+            publishedVolts = next.published();
+            emptyTicks = next.emptyTicks();
+        }
+        return publishedVolts;
     }
 
     @Override

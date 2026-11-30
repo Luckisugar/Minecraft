@@ -226,9 +226,13 @@ public class FactoryLightBlock extends HorizontalAxisElectricBlock implements IA
 
     @Override
     public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moved) {
-        var be = getBlockEntity(world, pos);
-        if (be != null) {
-            be.removeLights();
+        // POWER and PART changes keep this block. Tearing the column down there
+        // makes setPowerLevel delete and recreate every light in the same tick.
+        if (newState.getBlock() != this) {
+            var be = getBlockEntity(world, pos);
+            if (be != null) {
+                be.removeLights();
+            }
         }
         super.onRemove(state, world, pos, newState, moved);
     }

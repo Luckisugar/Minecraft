@@ -56,7 +56,7 @@ public class FEInverterBlockEntityImpl extends FEInverterBlockEntity {
         public int receiveEnergy(int energy, boolean simulate) {
             int emptySpace = energyBufferSize() - this.energy;
             int received = Math.min(energy, emptySpace);
-            if(!simulate) {
+            if(received > 0 && !simulate) {
                 this.energy += received;
                 setChanged();
             }
