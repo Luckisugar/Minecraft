@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "sophisticatedbackpacks:auto_smelting_upgrade",
+      "strict": false,
+      "components": {
+        "minecraft:custom_data": {
+          "sif_tier": "silver"
+        }
+      }
+    },
+    {
+      "item": "ironfurnaces:upgrade_gold2"
+    }
+  ],
+  "result": {
+    "id": "sophisticatedbackpacks:auto_smelting_upgrade",
+    "count": 1,
+    "components": {
+      "minecraft:custom_name": "{\"italic\":false,\"text\":\"Gold Auto-Smelting Upgrade\"}",
+      "minecraft:lore": [
+        "{\"italic\":false,\"text\":\"Matches the Gold furnace. One item per cook.\",\"color\":\"gray\"}"
+      ],
+      "minecraft:custom_model_data": 21004,
+      "minecraft:custom_data": {
+        "sif_tier": "gold"
+      }
+    }
+  }
+}

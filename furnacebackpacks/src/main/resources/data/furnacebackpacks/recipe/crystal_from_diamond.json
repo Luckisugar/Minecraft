@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "sophisticatedbackpacks:auto_smelting_upgrade",
+      "strict": false,
+      "components": {
+        "minecraft:custom_data": {
+          "sif_tier": "diamond"
+        }
+      }
+    },
+    {
+      "item": "ironfurnaces:upgrade_crystal"
+    }
+  ],
+  "result": {
+    "id": "sophisticatedbackpacks:auto_smelting_upgrade",
+    "count": 1,
+    "components": {
+      "minecraft:custom_name": "{\"italic\":false,\"text\":\"Crystal Auto-Smelting Upgrade\"}",
+      "minecraft:lore": [
+        "{\"italic\":false,\"text\":\"Matches the Crystal furnace. One item per cook.\",\"color\":\"gray\"}"
+      ],
+      "minecraft:custom_model_data": 21007,
+      "minecraft:custom_data": {
+        "sif_tier": "crystal"
+      }
+    }
+  }
+}
