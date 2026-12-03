@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "furnacebackpacks:smelting_allthemodium"
+    },
+    {
+      "item": "ironfurnaces:upgrade_vibranium"
+    }
+  ],
+  "result": {
+    "id": "furnacebackpacks:smelting_vibranium",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "allthemodium"
+    }
+  ]
+}
