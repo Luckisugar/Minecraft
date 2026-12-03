@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "stockterminal:stock_terminal",
+    "stockterminal:parcel_press"
+  ]
+}

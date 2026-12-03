@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BCB",
+    "IPI",
+    " S "
+  ],
+  "key": {
+    "B": { "item": "create:brass_sheet" },
+    "C": { "item": "create:cardboard_block" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "P": { "item": "create:packager" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": {
+    "id": "stockterminal:parcel_press",
+    "count": 1
+  }
+}
