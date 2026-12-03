@@ -1,0 +1,28 @@
+{
+  "values": [
+    "furnacebackpacks:auto_smelting_copper",
+    "furnacebackpacks:auto_smelting_iron",
+    "furnacebackpacks:auto_smelting_silver",
+    "furnacebackpacks:auto_smelting_gold",
+    "furnacebackpacks:auto_smelting_diamond",
+    "furnacebackpacks:auto_smelting_emerald",
+    "furnacebackpacks:auto_smelting_crystal",
+    "furnacebackpacks:auto_smelting_obsidian",
+    "furnacebackpacks:auto_smelting_netherite",
+    "furnacebackpacks:auto_smelting_allthemodium",
+    "furnacebackpacks:auto_smelting_vibranium",
+    "furnacebackpacks:auto_smelting_unobtainium",
+    "furnacebackpacks:smelting_copper",
+    "furnacebackpacks:smelting_iron",
+    "furnacebackpacks:smelting_silver",
+    "furnacebackpacks:smelting_gold",
+    "furnacebackpacks:smelting_diamond",
+    "furnacebackpacks:smelting_emerald",
+    "furnacebackpacks:smelting_crystal",
+    "furnacebackpacks:smelting_obsidian",
+    "furnacebackpacks:smelting_netherite",
+    "furnacebackpacks:smelting_allthemodium",
+    "furnacebackpacks:smelting_vibranium",
+    "furnacebackpacks:smelting_unobtainium"
+  ]
+}

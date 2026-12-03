@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "furnacebackpacks:smelting_diamond"
+    },
+    {
+      "item": "ironfurnaces:upgrade_emerald"
+    }
+  ],
+  "result": {
+    "id": "furnacebackpacks:smelting_emerald",
+    "count": 1
+  }
+}

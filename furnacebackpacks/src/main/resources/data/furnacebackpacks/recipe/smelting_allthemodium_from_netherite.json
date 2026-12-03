@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "furnacebackpacks:smelting_netherite"
+    },
+    {
+      "item": "ironfurnaces:upgrade_allthemodium"
+    }
+  ],
+  "result": {
+    "id": "furnacebackpacks:smelting_allthemodium",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "allthemodium"
+    }
+  ]
+}

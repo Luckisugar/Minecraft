@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "furnacebackpacks:smelting_iron"
+    },
+    {
+      "item": "ironfurnaces:upgrade_silver2"
+    }
+  ],
+  "result": {
+    "id": "furnacebackpacks:smelting_silver",
+    "count": 1
+  }
+}

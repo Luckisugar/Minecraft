@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "neoforge:compound",
+      "children": [
+        {
+          "item": "furnacebackpacks:auto_smelting_obsidian"
+        },
+        {
+          "type": "neoforge:components",
+          "items": "sophisticatedbackpacks:auto_smelting_upgrade",
+          "strict": false,
+          "components": {
+            "minecraft:custom_data": {
+              "sif_tier": "obsidian"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "item": "ironfurnaces:upgrade_netherite"
+    }
+  ],
+  "result": {
+    "id": "furnacebackpacks:auto_smelting_netherite",
+    "count": 1
+  }
+}
